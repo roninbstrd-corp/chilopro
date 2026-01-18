@@ -2,6 +2,8 @@
 
 **Tu compañero inteligente de fitness: gimnasios, ejercicios, comunidad y más.**
 
+🌐 **Sitio Web:** https://chilopro.com
+
 ChiloPro es una plataforma integral de fitness que combina la búsqueda de gimnasios, una biblioteca interactiva de ejercicios, comunidad social y acompañamiento inteligente durante tus entrenamientos.
 
 ---
