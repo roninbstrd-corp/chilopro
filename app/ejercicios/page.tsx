@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
 export default function EjerciciosPage() {
   const categorias = ["Pecho", "Espalda", "Piernas", "Brazos", "Core", "Cardio"];
+  const [categoriaSeleccionada, setCategoriaSeleccionada] = useState<string | null>(null);
   
-  const ejercicios = [
+  const todosLosEjercicios = [
+    // Pecho
     {
       id: 1,
       nombre: "Press de Banca",
@@ -14,12 +17,20 @@ export default function EjerciciosPage() {
       musculos: ["Pectoral mayor", "Tríceps", "Deltoides anterior"],
     },
     {
-      id: 2,
-      nombre: "Sentadillas",
-      categoria: "Piernas",
+      id: 5,
+      nombre: "Flexiones",
+      categoria: "Pecho",
       nivel: "Principiante",
-      musculos: ["Cuádriceps", "Glúteos", "Femoral"],
+      musculos: ["Pectoral mayor", "Tríceps", "Deltoides"],
     },
+    {
+      id: 6,
+      nombre: "Aperturas con Mancuernas",
+      categoria: "Pecho",
+      nivel: "Intermedio",
+      musculos: ["Pectoral mayor", "Deltoides anterior"],
+    },
+    // Espalda
     {
       id: 3,
       nombre: "Dominadas",
@@ -28,13 +39,113 @@ export default function EjerciciosPage() {
       musculos: ["Dorsales", "Bíceps", "Romboides"],
     },
     {
+      id: 7,
+      nombre: "Remo con Barra",
+      categoria: "Espalda",
+      nivel: "Intermedio",
+      musculos: ["Dorsales", "Romboides", "Trapecio"],
+    },
+    {
+      id: 8,
+      nombre: "Jalones al Pecho",
+      categoria: "Espalda",
+      nivel: "Principiante",
+      musculos: ["Dorsales", "Bíceps"],
+    },
+    // Piernas
+    {
+      id: 2,
+      nombre: "Sentadillas",
+      categoria: "Piernas",
+      nivel: "Principiante",
+      musculos: ["Cuádriceps", "Glúteos", "Femoral"],
+    },
+    {
+      id: 9,
+      nombre: "Prensa de Piernas",
+      categoria: "Piernas",
+      nivel: "Intermedio",
+      musculos: ["Cuádriceps", "Glúteos"],
+    },
+    {
+      id: 10,
+      nombre: "Zancadas",
+      categoria: "Piernas",
+      nivel: "Principiante",
+      musculos: ["Cuádriceps", "Glúteos", "Femoral"],
+    },
+    // Brazos
+    {
+      id: 11,
+      nombre: "Curl de Bíceps",
+      categoria: "Brazos",
+      nivel: "Principiante",
+      musculos: ["Bíceps", "Antebrazo"],
+    },
+    {
+      id: 12,
+      nombre: "Tríceps en Polea",
+      categoria: "Brazos",
+      nivel: "Intermedio",
+      musculos: ["Tríceps", "Deltoides posterior"],
+    },
+    {
+      id: 13,
+      nombre: "Martillo con Mancuernas",
+      categoria: "Brazos",
+      nivel: "Principiante",
+      musculos: ["Bíceps", "Antebrazo"],
+    },
+    // Core
+    {
       id: 4,
       nombre: "Plancha",
       categoria: "Core",
       nivel: "Principiante",
       musculos: ["Abdominales", "Core", "Hombros"],
     },
+    {
+      id: 14,
+      nombre: "Abdominales",
+      categoria: "Core",
+      nivel: "Principiante",
+      musculos: ["Abdominales", "Core"],
+    },
+    {
+      id: 15,
+      nombre: "Mountain Climbers",
+      categoria: "Core",
+      nivel: "Intermedio",
+      musculos: ["Abdominales", "Core", "Deltoides"],
+    },
+    // Cardio
+    {
+      id: 16,
+      nombre: "Burpees",
+      categoria: "Cardio",
+      nivel: "Intermedio",
+      musculos: ["Todo el cuerpo", "Cardiovascular"],
+    },
+    {
+      id: 17,
+      nombre: "Saltos de Tijera",
+      categoria: "Cardio",
+      nivel: "Principiante",
+      musculos: ["Piernas", "Cardiovascular"],
+    },
+    {
+      id: 18,
+      nombre: "Correr en el Lugar",
+      categoria: "Cardio",
+      nivel: "Principiante",
+      musculos: ["Piernas", "Cardiovascular"],
+    },
   ];
+
+  // Filtrar ejercicios por categoría seleccionada
+  const ejercicios = categoriaSeleccionada
+    ? todosLosEjercicios.filter((ej) => ej.categoria.toLowerCase() === categoriaSeleccionada.toLowerCase())
+    : todosLosEjercicios;
 
   return (
     <div className="py-12 px-4 bg-gray-50 min-h-screen">
@@ -48,15 +159,41 @@ export default function EjerciciosPage() {
 
         {/* Categorías */}
         <div className="flex flex-wrap gap-3 mb-8">
+          <button
+            onClick={() => setCategoriaSeleccionada(null)}
+            className={`px-6 py-2 rounded-full border-2 transition font-semibold ${
+              categoriaSeleccionada === null
+                ? "bg-primary text-white border-primary"
+                : "bg-white hover:bg-primary hover:text-white border-gray-300 hover:border-primary"
+            }`}
+          >
+            Todos
+          </button>
           {categorias.map((cat) => (
             <button
               key={cat}
-              className="bg-white hover:bg-primary hover:text-white px-6 py-2 rounded-full border-2 border-gray-300 hover:border-primary transition font-semibold"
+              onClick={() => setCategoriaSeleccionada(cat)}
+              className={`px-6 py-2 rounded-full border-2 transition font-semibold ${
+                categoriaSeleccionada === cat
+                  ? "bg-primary text-white border-primary"
+                  : "bg-white hover:bg-primary hover:text-white border-gray-300 hover:border-primary"
+              }`}
             >
               {cat}
             </button>
           ))}
         </div>
+
+        {/* Mostrar resultados filtrados */}
+        {categoriaSeleccionada && (
+          <div className="mb-6 p-4 bg-primary/10 border border-primary/20 rounded-lg">
+            <p className="text-primary font-semibold">
+              {ejercicios.length > 0
+                ? `Mostrando ${ejercicios.length} ejercicio${ejercicios.length > 1 ? "s" : ""} de ${categoriaSeleccionada}`
+                : `No hay ejercicios en la categoría ${categoriaSeleccionada}`}
+            </p>
+          </div>
+        )}
 
         {/* Ejercicios Grid */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
