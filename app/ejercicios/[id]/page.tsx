@@ -2,6 +2,7 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
+import { useAuth } from "@/contexts/AuthContext";
 
 // Base de datos de ejercicios
 const ejerciciosDB: any = {
@@ -107,17 +108,298 @@ const ejerciciosDB: any = {
   },
 };
 
+function formatDateForInput(date: Date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function toICSDate(date: Date) {
+  return date.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+}
+
+function lbToKg(lb: number) {
+  return lb * 0.45359237;
+}
+
+function kgToLb(kg: number) {
+  return kg / 0.45359237;
+}
+
 export default function EjercicioDetallePage() {
   const params = useParams();
   const router = useRouter();
+  const { user } = useAuth();
   const [ejercicio, setEjercicio] = useState<any>(null);
   const [videoActivo, setVideoActivo] = useState<"novato" | "pro">("novato");
+  const [maxLbPerSide, setMaxLbPerSide] = useState("");
+  const [reps, setReps] = useState("");
+  const [notas, setNotas] = useState("");
+  const [historial, setHistorial] = useState<any[]>([]);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editMax, setEditMax] = useState("");
+  const [editReps, setEditReps] = useState("");
+  const [editNotes, setEditNotes] = useState("");
+  const [isPro, setIsPro] = useState(false);
+  const [mostrarAnalisis, setMostrarAnalisis] = useState(false);
+  const [analysisTicket, setAnalysisTicket] = useState<string[]>([]);
+  const [analysisLoading, setAnalysisLoading] = useState(false);
+  const [planDate, setPlanDate] = useState(formatDateForInput(new Date(Date.now() + 24 * 60 * 60 * 1000)));
+  const [varianteSeleccionada, setVarianteSeleccionada] = useState("");
+  const [histFrom, setHistFrom] = useState("");
+  const [histTo, setHistTo] = useState("");
+  const [unitMode, setUnitMode] = useState<"lb" | "kg">("lb");
 
   useEffect(() => {
     const id = params?.id as string;
     const ej = ejerciciosDB[id as keyof typeof ejerciciosDB];
     setEjercicio(ej || null);
+
+    const proSaved = localStorage.getItem("chilopro-pro");
+    setIsPro(proSaved === "true");
+
+    if (ej) {
+      setVarianteSeleccionada(ej.variaciones?.[0] || "");
+    }
   }, [params]);
+
+  useEffect(() => {
+    recargarHistorial();
+  }, [ejercicio, user]);
+
+  const recargarHistorial = async () => {
+    if (!ejercicio) return;
+    const userId = user?.id || "guest";
+    try {
+      const res = await fetch(`/api/progress?userId=${encodeURIComponent(userId)}&exerciseId=${ejercicio.id}`);
+      if (res.ok) {
+        const data = await res.json();
+        setHistorial(Array.isArray(data) ? data : []);
+        return;
+      }
+    } catch (e) {
+      console.error("Error cargando progreso desde backend:", e);
+    }
+    const saved = localStorage.getItem(`chilopro-progress-${ejercicio.id}`);
+    setHistorial(saved ? JSON.parse(saved) : []);
+  };
+
+  const guardarSesion = async () => {
+    if (!ejercicio || !maxLbPerSide) return;
+    const payload = {
+      userId: user?.id || "guest",
+      exerciseId: ejercicio.id,
+      maxLbPerSide:
+        unitMode === "kg" ? Number(kgToLb(Number(maxLbPerSide)).toFixed(2)) : Number(maxLbPerSide),
+      reps: Number(reps || 0),
+      notes: notas,
+      variation: varianteSeleccionada || "",
+    };
+    try {
+      const res = await fetch("/api/progress", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        await recargarHistorial();
+      } else {
+        throw new Error("No se pudo guardar en backend");
+      }
+    } catch (e) {
+      console.error("Fallback localStorage por error backend:", e);
+      const nueva = {
+        date: new Date().toISOString(),
+        maxLbPerSide:
+          unitMode === "kg" ? Number(kgToLb(Number(maxLbPerSide)).toFixed(2)) : Number(maxLbPerSide),
+        reps: Number(reps || 0),
+        notes: notas,
+        variation: varianteSeleccionada || "",
+      };
+      const updated = [nueva, ...historial];
+      setHistorial(updated);
+      localStorage.setItem(`chilopro-progress-${ejercicio.id}`, JSON.stringify(updated));
+    }
+    setMaxLbPerSide("");
+    setReps("");
+    setNotas("");
+  };
+
+  const iniciarEdicion = (entry: any) => {
+    setEditingId(entry.id);
+    setEditMax(String(entry.maxLbPerSide ?? ""));
+    setEditReps(String(entry.reps ?? ""));
+    setEditNotes(String(entry.notes ?? entry.notas ?? ""));
+  };
+
+  const guardarEdicion = async () => {
+    if (!editingId) return;
+    try {
+      const res = await fetch("/api/progress", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: editingId,
+          maxLbPerSide: Number(editMax),
+          reps: Number(editReps || 0),
+          notes: editNotes,
+          variation: varianteSeleccionada || "",
+        }),
+      });
+      if (res.ok) {
+        await recargarHistorial();
+        setEditingId(null);
+      }
+    } catch (e) {
+      console.error("Error editando sesión:", e);
+    }
+  };
+
+  const eliminarSesion = async (id: string) => {
+    try {
+      const res = await fetch("/api/progress", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      if (res.ok) {
+        await recargarHistorial();
+      }
+    } catch (e) {
+      console.error("Error eliminando sesión:", e);
+    }
+  };
+
+  const deshacerUltimaSesion = async () => {
+    if (!historial.length) return;
+    const latest = [...historial].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())[0];
+    if (!latest?.id) return;
+    await eliminarSesion(latest.id);
+  };
+
+  const historialFiltrado = historial
+    .filter((h) => {
+      const d = new Date(h.date);
+      const fromOk = histFrom ? d >= new Date(`${histFrom}T00:00:00`) : true;
+      const toOk = histTo ? d <= new Date(`${histTo}T23:59:59`) : true;
+      return fromOk && toOk;
+    })
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+  const getChartPoints = () => {
+    if (historialFiltrado.length === 0) return "";
+    const ordered = [...historialFiltrado]
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+      .slice(-8);
+    const values = ordered.map((e) => Number(e.maxLbPerSide) || 0);
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const spread = Math.max(1, max - min);
+    return ordered
+      .map((e, i) => {
+        const x = (i / Math.max(1, ordered.length - 1)) * 100;
+        const y = 100 - (((Number(e.maxLbPerSide) || 0) - min) / spread) * 100;
+        return `${x},${y}`;
+      })
+      .join(" ");
+  };
+
+  const getVariationBars = () => {
+    const map = new Map<string, number>();
+    for (const h of historialFiltrado) {
+      const key = h.variation || "Sin variación";
+      const current = map.get(key) || 0;
+      map.set(key, Math.max(current, Number(h.maxLbPerSide) || 0));
+    }
+    const items = Array.from(map.entries()).map(([name, value]) => ({ name, value }));
+    const max = Math.max(1, ...items.map((i) => i.value));
+    return items.map((i) => ({
+      ...i,
+      width: (i.value / max) * 100,
+    }));
+  };
+
+  const formatBothUnits = (lb: number) => {
+    const kg = lbToKg(lb);
+    return `${lb.toFixed(1)} lb / ${kg.toFixed(1)} kg`;
+  };
+
+  const generarAnalisis = () => {
+    if (historial.length === 0) {
+      return {
+        nivel: "Sin datos suficientes",
+        recomendacion: "Registra al menos 2 sesiones para analizar tu progreso.",
+        ticket: [
+          "Estado: inicial",
+          "Falta historial para calcular tendencia.",
+          "Siguiente paso: registra peso y repeticiones de 2-3 sesiones."
+        ],
+      };
+    }
+
+    const sorted = [...historial].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    const first = sorted[0];
+    const last = sorted[sorted.length - 1];
+    const delta = last.maxLbPerSide - first.maxLbPerSide;
+    const days = Math.max(1, (new Date(last.date).getTime() - new Date(first.date).getTime()) / (1000 * 60 * 60 * 24));
+    const weeks = days / 7;
+    const rate = delta / Math.max(1, weeks);
+    const subir = (last.reps || 0) >= 8;
+
+    let nivel = "Estable";
+    if (rate >= 1.5) nivel = "Excelente";
+    else if (rate >= 0.5) nivel = "Bueno";
+
+    const recomendacion = subir
+      ? "Puedes intentar subir 2.5 lb por lado en la siguiente sesión."
+      : "Mantén el peso actual hasta lograr 8-12 repeticiones con buena técnica.";
+
+    return {
+      nivel,
+      recomendacion,
+      ticket: [
+        `Nivel actual: ${nivel}`,
+        `Cambio total: ${delta.toFixed(1)} lb por lado`,
+        `Ritmo estimado: ${rate.toFixed(2)} lb/semana por lado`,
+        `Último máximo: ${last.maxLbPerSide} lb por lado`,
+        `Reps última sesión: ${last.reps || 0}`,
+        "Promedio estimado disciplinado (press banca): +5 a +10 lb por lado en 4-12 semanas.",
+        recomendacion,
+      ],
+    };
+  };
+
+  const descargarCalendario = () => {
+    if (!ejercicio || !planDate) return;
+    const start = new Date(`${planDate}T18:00:00`);
+    const end = new Date(`${planDate}T19:00:00`);
+    const summary = `ChiloPro: ${ejercicio.nombre} (${varianteSeleccionada || "Sesion"})`;
+    const description = `Entrenamiento programado.\nSeries recomendadas: ${ejercicio.seriesRecomendadas}\nDescanso: ${ejercicio.descanso}`;
+
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//ChiloPro//Workout Planner//ES",
+      "BEGIN:VEVENT",
+      `UID:chilopro-${ejercicio.id}-${Date.now()}@chilopro.com`,
+      `DTSTAMP:${toICSDate(new Date())}`,
+      `DTSTART:${toICSDate(start)}`,
+      `DTEND:${toICSDate(end)}`,
+      `SUMMARY:${summary}`,
+      `DESCRIPTION:${description.replace(/\n/g, "\\n")}`,
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ].join("\r\n");
+
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `plan-${ejercicio.nombre.toLowerCase().replace(/\s+/g, "-")}-${planDate}.ics`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   if (!ejercicio) {
     return (
@@ -281,9 +563,328 @@ export default function EjercicioDetallePage() {
                 💾 Guardar
               </button>
             </div>
+
+            <div className="bg-white rounded-xl shadow-lg p-6">
+              <h3 className="text-xl font-bold text-secondary mb-4">📈 Carga Progresiva</h3>
+              <p className="text-sm text-gray-600 mb-4">
+                Registra tu máximo por lado (ej. 20, 25, 30 lb) para calcular progresión.
+              </p>
+              <div className="flex gap-2 mb-3">
+                <button
+                  onClick={() => setUnitMode("lb")}
+                  className={`px-3 py-1 rounded-lg text-sm font-semibold ${
+                    unitMode === "lb" ? "bg-primary text-white" : "bg-gray-100 text-gray-700"
+                  }`}
+                >
+                  Lb
+                </button>
+                <button
+                  onClick={() => setUnitMode("kg")}
+                  className={`px-3 py-1 rounded-lg text-sm font-semibold ${
+                    unitMode === "kg" ? "bg-primary text-white" : "bg-gray-100 text-gray-700"
+                  }`}
+                >
+                  Kg
+                </button>
+              </div>
+              <div className="space-y-3">
+                <input
+                  type="number"
+                  step="0.5"
+                  value={maxLbPerSide}
+                  onChange={(e) => setMaxLbPerSide(e.target.value)}
+                  placeholder={`Máximo hoy (${unitMode} por lado)`}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                />
+                {maxLbPerSide && (
+                  <p className="text-xs text-gray-500">
+                    Equivalencia:{" "}
+                    {unitMode === "lb"
+                      ? `${Number(maxLbPerSide).toFixed(1)} lb / ${lbToKg(Number(maxLbPerSide)).toFixed(1)} kg`
+                      : `${kgToLb(Number(maxLbPerSide)).toFixed(1)} lb / ${Number(maxLbPerSide).toFixed(1)} kg`}
+                  </p>
+                )}
+                <input
+                  type="number"
+                  value={reps}
+                  onChange={(e) => setReps(e.target.value)}
+                  placeholder="Repeticiones logradas"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                />
+                <textarea
+                  value={notas}
+                  onChange={(e) => setNotas(e.target.value)}
+                  placeholder="Notas rápidas de técnica/sensación"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                  rows={2}
+                />
+                <button
+                  onClick={guardarSesion}
+                  className="w-full bg-primary hover:bg-primary-dark text-white py-2 rounded-lg font-semibold transition"
+                >
+                  Guardar progreso de hoy
+                </button>
+                <button
+                  onClick={deshacerUltimaSesion}
+                  disabled={!historial.length}
+                  className="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 py-2 rounded-lg font-semibold transition disabled:opacity-50"
+                >
+                  Deshacer última sesión
+                </button>
+              </div>
+              <div className="mt-4 text-xs text-gray-500">
+                Últimas sesiones guardadas: {historial.length}
+              </div>
+            </div>
+
+            <div className="bg-white rounded-xl shadow-lg p-6">
+              <h3 className="text-xl font-bold text-secondary mb-4">📉 Gráfica de Progreso</h3>
+              {historialFiltrado.length > 0 ? (
+                <div>
+                  <svg viewBox="0 0 100 100" className="w-full h-36 bg-gray-50 rounded-lg p-2">
+                    <polyline
+                      fill="none"
+                      stroke="currentColor"
+                      className="text-primary"
+                      strokeWidth="2"
+                      points={getChartPoints()}
+                    />
+                  </svg>
+                  <p className="text-xs text-gray-500 mt-2">
+                    Últimas {Math.min(8, historialFiltrado.length)} sesiones ({unitMode === "lb" ? "base lb" : "equivalencia kg"}).
+                  </p>
+                </div>
+              ) : (
+                <p className="text-sm text-gray-500">Aún no hay datos para graficar.</p>
+              )}
+            </div>
+
+            <div className="bg-white rounded-xl shadow-lg p-6">
+              <h3 className="text-xl font-bold text-secondary mb-4">📊 Comparativo por variación</h3>
+              {getVariationBars().length ? (
+                <div className="space-y-2">
+                  {getVariationBars().map((bar) => (
+                    <div key={bar.name}>
+                      <div className="flex justify-between text-xs mb-1">
+                        <span className="text-gray-700">{bar.name}</span>
+                        <span className="text-gray-500">{formatBothUnits(bar.value)} /lado</span>
+                      </div>
+                      <div className="w-full bg-gray-100 rounded h-2">
+                        <div className="bg-primary h-2 rounded" style={{ width: `${bar.width}%` }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-gray-500">No hay suficientes datos por variación.</p>
+              )}
+            </div>
+
+            <div className="bg-white rounded-xl shadow-lg p-6">
+              <h3 className="text-xl font-bold text-secondary mb-4">🧾 Historial de Sesiones</h3>
+              <div className="grid grid-cols-2 gap-2 mb-3">
+                <input
+                  type="date"
+                  value={histFrom}
+                  onChange={(e) => setHistFrom(e.target.value)}
+                  className="px-2 py-1 border border-gray-300 rounded"
+                />
+                <input
+                  type="date"
+                  value={histTo}
+                  onChange={(e) => setHistTo(e.target.value)}
+                  className="px-2 py-1 border border-gray-300 rounded"
+                />
+              </div>
+              {historialFiltrado.length === 0 ? (
+                <p className="text-sm text-gray-500">Sin sesiones registradas todavía.</p>
+              ) : (
+                <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
+                  {historialFiltrado.map((h) => (
+                    <div key={h.id || h.date} className="border border-gray-200 rounded-lg p-3">
+                      {editingId === h.id ? (
+                        <div className="space-y-2">
+                          <input
+                            type="number"
+                            step="0.5"
+                            value={editMax}
+                            onChange={(e) => setEditMax(e.target.value)}
+                            className="w-full px-2 py-1 border border-gray-300 rounded"
+                            placeholder="lb por lado"
+                          />
+                          <input
+                            type="number"
+                            value={editReps}
+                            onChange={(e) => setEditReps(e.target.value)}
+                            className="w-full px-2 py-1 border border-gray-300 rounded"
+                            placeholder="reps"
+                          />
+                          <textarea
+                            value={editNotes}
+                            onChange={(e) => setEditNotes(e.target.value)}
+                            className="w-full px-2 py-1 border border-gray-300 rounded"
+                            rows={2}
+                            placeholder="notas"
+                          />
+                          <div className="flex gap-2">
+                            <button
+                              onClick={guardarEdicion}
+                              className="flex-1 bg-primary text-white py-1 rounded font-semibold"
+                            >
+                              Guardar
+                            </button>
+                            <button
+                              onClick={() => setEditingId(null)}
+                              className="flex-1 bg-gray-200 py-1 rounded font-semibold"
+                            >
+                              Cancelar
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="flex justify-between items-start gap-3">
+                            <div>
+                              <p className="font-semibold text-secondary">
+                                {formatBothUnits(Number(h.maxLbPerSide))} /lado · {Number(h.reps || 0)} reps
+                              </p>
+                              <p className="text-xs text-gray-500">
+                                {new Date(h.date).toLocaleDateString()}
+                              </p>
+                              {h.variation && (
+                                <p className="text-xs text-primary mt-1">Variación: {h.variation}</p>
+                              )}
+                            </div>
+                            {h.id && (
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={() => iniciarEdicion(h)}
+                                  className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded"
+                                >
+                                  Editar
+                                </button>
+                                <button
+                                  onClick={() => eliminarSesion(h.id)}
+                                  className="text-xs bg-red-100 text-red-700 px-2 py-1 rounded"
+                                >
+                                  Eliminar
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                          {(h.notes || h.notas) && (
+                            <p className="text-sm text-gray-600 mt-2">{h.notes || h.notas}</p>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="bg-white rounded-xl shadow-lg p-6">
+              <h3 className="text-xl font-bold text-secondary mb-4">🗓️ Plan para mañana</h3>
+              <div className="space-y-3">
+                <input
+                  type="date"
+                  value={planDate}
+                  onChange={(e) => setPlanDate(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                />
+                <select
+                  value={varianteSeleccionada}
+                  onChange={(e) => setVarianteSeleccionada(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                >
+                  {ejercicio.variaciones.map((v: string, idx: number) => (
+                    <option key={idx} value={v}>{v}</option>
+                  ))}
+                </select>
+                <button
+                  onClick={descargarCalendario}
+                  className="w-full bg-secondary hover:bg-secondary-light text-white py-2 rounded-lg font-semibold transition"
+                >
+                  Exportar al calendario (.ics)
+                </button>
+                <p className="text-xs text-gray-500">
+                  En celular, abre el archivo .ics y se agrega al calendario automáticamente.
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-xl shadow-lg p-6">
+              <h3 className="text-xl font-bold text-secondary mb-4">🎯 Análisis (Pro)</h3>
+              {!isPro ? (
+                <div className="space-y-3">
+                  <p className="text-sm text-gray-600">
+                    Desbloquea análisis inteligente de progresión para saber cuándo subir peso.
+                  </p>
+                  <button
+                    onClick={() => {
+                      setIsPro(true);
+                      localStorage.setItem("chilopro-pro", "true");
+                    }}
+                    className="w-full bg-accent hover:opacity-90 text-secondary py-2 rounded-lg font-bold transition"
+                  >
+                    Activar Pro (demo)
+                  </button>
+                </div>
+              ) : (
+                <button
+                  onClick={async () => {
+                    if (!ejercicio) return;
+                    setAnalysisLoading(true);
+                    const userId = user?.id || "guest";
+                    try {
+                      const res = await fetch(
+                        `/api/progress/analysis?userId=${encodeURIComponent(userId)}&exerciseId=${ejercicio.id}`
+                      );
+                      if (res.ok) {
+                        const data = await res.json();
+                        setAnalysisTicket(data.ticket || []);
+                      } else {
+                        const local = generarAnalisis();
+                        setAnalysisTicket(local.ticket || []);
+                      }
+                    } catch (e) {
+                      const local = generarAnalisis();
+                      setAnalysisTicket(local.ticket || []);
+                    } finally {
+                      setAnalysisLoading(false);
+                      setMostrarAnalisis(true);
+                    }
+                  }}
+                  className="w-full bg-primary hover:bg-primary-dark text-white py-2 rounded-lg font-semibold transition"
+                >
+                  {analysisLoading ? "Analizando..." : "Ver análisis tipo ticket"}
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
+
+      {mostrarAnalisis && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full p-6">
+            <h3 className="text-2xl font-bold text-secondary mb-3">🧾 Ticket de Análisis</h3>
+            <div className="space-y-2 text-sm text-gray-700">
+              {(analysisTicket.length ? analysisTicket : generarAnalisis().ticket).map((linea: string, idx: number) => (
+                <p key={idx}>• {linea}</p>
+              ))}
+            </div>
+            <div className="mt-6 flex justify-end">
+              <button
+                onClick={() => setMostrarAnalisis(false)}
+                className="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-lg font-semibold"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

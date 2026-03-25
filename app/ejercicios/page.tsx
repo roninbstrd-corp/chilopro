@@ -2,63 +2,256 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import EjerciciosModal from "@/components/EjerciciosModal";
 
 export default function EjerciciosPage() {
   const categorias = ["Pecho", "Espalda", "Piernas", "Brazos", "Core", "Cardio"];
-  const [categoriaSeleccionada, setCategoriaSeleccionada] = useState<string | null>(null);
+  const [categoriaModal, setCategoriaModal] = useState<string | null>(null);
   
   const todosLosEjercicios = [
     // Pecho
+    // PECHO - Normal
     {
       id: 1,
       nombre: "Press de Banca",
       categoria: "Pecho",
       nivel: "Intermedio",
       musculos: ["Pectoral mayor", "Tríceps", "Deltoides anterior"],
+      subcategoria: "Normal",
     },
     {
-      id: 5,
-      nombre: "Flexiones",
+      id: 25,
+      nombre: "Press de Banca con Barra",
       categoria: "Pecho",
-      nivel: "Principiante",
-      musculos: ["Pectoral mayor", "Tríceps", "Deltoides"],
+      nivel: "Intermedio",
+      musculos: ["Pectoral mayor", "Tríceps", "Deltoides anterior"],
+      subcategoria: "Normal",
     },
+    {
+      id: 26,
+      nombre: "Press de Banca con Mancuernas",
+      categoria: "Pecho",
+      nivel: "Intermedio",
+      musculos: ["Pectoral mayor", "Tríceps", "Deltoides anterior"],
+      subcategoria: "Normal",
+    },
+    // PECHO - Inclinado
+    {
+      id: 19,
+      nombre: "Press de Banca Inclinado",
+      categoria: "Pecho",
+      nivel: "Intermedio",
+      musculos: ["Pectoral superior", "Tríceps", "Deltoides anterior"],
+      subcategoria: "Inclinado",
+    },
+    {
+      id: 27,
+      nombre: "Press Inclinado con Mancuernas",
+      categoria: "Pecho",
+      nivel: "Intermedio",
+      musculos: ["Pectoral superior", "Tríceps", "Deltoides anterior"],
+      subcategoria: "Inclinado",
+    },
+    {
+      id: 28,
+      nombre: "Press Inclinado con Barra",
+      categoria: "Pecho",
+      nivel: "Intermedio",
+      musculos: ["Pectoral superior", "Tríceps"],
+      subcategoria: "Inclinado",
+    },
+    // PECHO - Declinado
+    {
+      id: 20,
+      nombre: "Press de Banca Declinado",
+      categoria: "Pecho",
+      nivel: "Intermedio",
+      musculos: ["Pectoral inferior", "Tríceps"],
+      subcategoria: "Declinado",
+    },
+    {
+      id: 29,
+      nombre: "Press Declinado con Mancuernas",
+      categoria: "Pecho",
+      nivel: "Intermedio",
+      musculos: ["Pectoral inferior", "Tríceps"],
+      subcategoria: "Declinado",
+    },
+    // PECHO - Con Mancuernas
     {
       id: 6,
       nombre: "Aperturas con Mancuernas",
       categoria: "Pecho",
       nivel: "Intermedio",
       musculos: ["Pectoral mayor", "Deltoides anterior"],
+      subcategoria: "Con Mancuernas",
     },
-    // Espalda
+    {
+      id: 30,
+      nombre: "Cruces de Polea",
+      categoria: "Pecho",
+      nivel: "Intermedio",
+      musculos: ["Pectoral mayor", "Deltoides anterior"],
+      subcategoria: "Con Mancuernas",
+    },
+    {
+      id: 31,
+      nombre: "Pullover con Mancuerna",
+      categoria: "Pecho",
+      nivel: "Intermedio",
+      musculos: ["Pectoral mayor", "Dorsales", "Tríceps"],
+      subcategoria: "Con Mancuernas",
+    },
+    // PECHO - Flexiones
+    {
+      id: 5,
+      nombre: "Flexiones",
+      categoria: "Pecho",
+      nivel: "Principiante",
+      musculos: ["Pectoral mayor", "Tríceps", "Deltoides"],
+      subcategoria: "Flexiones",
+    },
+    {
+      id: 32,
+      nombre: "Flexiones Inclinadas",
+      categoria: "Pecho",
+      nivel: "Principiante",
+      musculos: ["Pectoral superior", "Tríceps"],
+      subcategoria: "Flexiones",
+    },
+    {
+      id: 33,
+      nombre: "Flexiones Declinadas",
+      categoria: "Pecho",
+      nivel: "Intermedio",
+      musculos: ["Pectoral superior", "Tríceps", "Deltoides"],
+      subcategoria: "Flexiones",
+    },
+    {
+      id: 34,
+      nombre: "Flexiones con Palmadas",
+      categoria: "Pecho",
+      nivel: "Avanzado",
+      musculos: ["Pectoral mayor", "Tríceps", "Core"],
+      subcategoria: "Flexiones",
+    },
+    // ESPALDA - Dorsales
     {
       id: 3,
       nombre: "Dominadas",
       categoria: "Espalda",
       nivel: "Avanzado",
       musculos: ["Dorsales", "Bíceps", "Romboides"],
+      subcategoria: "Dorsales",
     },
+    {
+      id: 35,
+      nombre: "Jalones al Pecho",
+      categoria: "Espalda",
+      nivel: "Principiante",
+      musculos: ["Dorsales", "Bíceps"],
+      subcategoria: "Dorsales",
+    },
+    {
+      id: 36,
+      nombre: "Jalones Tras Nuca",
+      categoria: "Espalda",
+      nivel: "Intermedio",
+      musculos: ["Dorsales", "Romboides"],
+      subcategoria: "Dorsales",
+    },
+    {
+      id: 37,
+      nombre: "Peso Muerto",
+      categoria: "Espalda",
+      nivel: "Avanzado",
+      musculos: ["Dorsales", "Femoral", "Glúteos"],
+      subcategoria: "Dorsales",
+    },
+    // ESPALDA - Romboides
+    {
+      id: 38,
+      nombre: "Remo con Barra T",
+      categoria: "Espalda",
+      nivel: "Intermedio",
+      musculos: ["Romboides", "Trapecio", "Dorsales"],
+      subcategoria: "Romboides",
+    },
+    {
+      id: 39,
+      nombre: "Remo Invertido",
+      categoria: "Espalda",
+      nivel: "Principiante",
+      musculos: ["Romboides", "Dorsales", "Bíceps"],
+      subcategoria: "Romboides",
+    },
+    // ESPALDA - Trapecio
+    {
+      id: 40,
+      nombre: "Encogimientos de Hombros",
+      categoria: "Espalda",
+      nivel: "Principiante",
+      musculos: ["Trapecio", "Deltoides"],
+      subcategoria: "Trapecio",
+    },
+    {
+      id: 41,
+      nombre: "Remo Alto",
+      categoria: "Espalda",
+      nivel: "Intermedio",
+      musculos: ["Trapecio", "Deltoides", "Romboides"],
+      subcategoria: "Trapecio",
+    },
+    // ESPALDA - Remo
     {
       id: 7,
       nombre: "Remo con Barra",
       categoria: "Espalda",
       nivel: "Intermedio",
       musculos: ["Dorsales", "Romboides", "Trapecio"],
+      subcategoria: "Remo",
     },
+    {
+      id: 42,
+      nombre: "Remo con Mancuernas",
+      categoria: "Espalda",
+      nivel: "Intermedio",
+      musculos: ["Dorsales", "Romboides", "Bíceps"],
+      subcategoria: "Remo",
+    },
+    {
+      id: 43,
+      nombre: "Remo en Polea",
+      categoria: "Espalda",
+      nivel: "Intermedio",
+      musculos: ["Dorsales", "Romboides", "Bíceps"],
+      subcategoria: "Remo",
+    },
+    // ESPALDA - Jalones
     {
       id: 8,
       nombre: "Jalones al Pecho",
       categoria: "Espalda",
       nivel: "Principiante",
       musculos: ["Dorsales", "Bíceps"],
+      subcategoria: "Jalones",
     },
-    // Piernas
+    {
+      id: 44,
+      nombre: "Jalones con Agarre Cerrado",
+      categoria: "Espalda",
+      nivel: "Intermedio",
+      musculos: ["Dorsales", "Bíceps", "Romboides"],
+      subcategoria: "Jalones",
+    },
+    // PIERNAS - Cuádriceps
     {
       id: 2,
       nombre: "Sentadillas",
       categoria: "Piernas",
       nivel: "Principiante",
       musculos: ["Cuádriceps", "Glúteos", "Femoral"],
+      subcategoria: "Cuádriceps",
     },
     {
       id: 9,
@@ -66,28 +259,140 @@ export default function EjerciciosPage() {
       categoria: "Piernas",
       nivel: "Intermedio",
       musculos: ["Cuádriceps", "Glúteos"],
+      subcategoria: "Cuádriceps",
     },
+    {
+      id: 45,
+      nombre: "Extensiones de Pierna",
+      categoria: "Piernas",
+      nivel: "Principiante",
+      musculos: ["Cuádriceps"],
+      subcategoria: "Cuádriceps",
+    },
+    {
+      id: 46,
+      nombre: "Sentadillas Frontales",
+      categoria: "Piernas",
+      nivel: "Intermedio",
+      musculos: ["Cuádriceps", "Glúteos", "Core"],
+      subcategoria: "Cuádriceps",
+    },
+    // PIERNAS - Glúteos
+    {
+      id: 47,
+      nombre: "Hip Thrust",
+      categoria: "Piernas",
+      nivel: "Intermedio",
+      musculos: ["Glúteos", "Femoral", "Core"],
+      subcategoria: "Glúteos",
+    },
+    {
+      id: 48,
+      nombre: "Patada de Glúteo",
+      categoria: "Piernas",
+      nivel: "Principiante",
+      musculos: ["Glúteos", "Femoral"],
+      subcategoria: "Glúteos",
+    },
+    {
+      id: 49,
+      nombre: "Puente de Glúteo",
+      categoria: "Piernas",
+      nivel: "Principiante",
+      musculos: ["Glúteos", "Femoral", "Core"],
+      subcategoria: "Glúteos",
+    },
+    // PIERNAS - Femoral
+    {
+      id: 50,
+      nombre: "Curl de Femoral",
+      categoria: "Piernas",
+      nivel: "Intermedio",
+      musculos: ["Femoral", "Glúteos"],
+      subcategoria: "Femoral",
+    },
+    {
+      id: 51,
+      nombre: "Peso Muerto Rumano",
+      categoria: "Piernas",
+      nivel: "Avanzado",
+      musculos: ["Femoral", "Glúteos", "Dorsales"],
+      subcategoria: "Femoral",
+    },
+    {
+      id: 52,
+      nombre: "Curl de Femoral Acostado",
+      categoria: "Piernas",
+      nivel: "Intermedio",
+      musculos: ["Femoral"],
+      subcategoria: "Femoral",
+    },
+    // PIERNAS - Pantorrillas
+    {
+      id: 53,
+      nombre: "Elevaciones de Pantorrilla",
+      categoria: "Piernas",
+      nivel: "Principiante",
+      musculos: ["Pantorrillas", "Gemelos"],
+      subcategoria: "Pantorrillas",
+    },
+    {
+      id: 54,
+      nombre: "Elevaciones de Pantorrilla Sentado",
+      categoria: "Piernas",
+      nivel: "Principiante",
+      musculos: ["Pantorrillas", "Sóleo"],
+      subcategoria: "Pantorrillas",
+    },
+    // PIERNAS - Sentadillas
     {
       id: 10,
       nombre: "Zancadas",
       categoria: "Piernas",
       nivel: "Principiante",
       musculos: ["Cuádriceps", "Glúteos", "Femoral"],
+      subcategoria: "Sentadillas",
     },
-    // Brazos
+    {
+      id: 55,
+      nombre: "Sentadillas Búlgaras",
+      categoria: "Piernas",
+      nivel: "Intermedio",
+      musculos: ["Cuádriceps", "Glúteos", "Femoral"],
+      subcategoria: "Sentadillas",
+    },
+    {
+      id: 56,
+      nombre: "Sentadillas Sumo",
+      categoria: "Piernas",
+      nivel: "Intermedio",
+      musculos: ["Glúteos", "Aductores", "Cuádriceps"],
+      subcategoria: "Sentadillas",
+    },
+    {
+      id: 57,
+      nombre: "Sentadillas con Salto",
+      categoria: "Piernas",
+      nivel: "Intermedio",
+      musculos: ["Cuádriceps", "Glúteos", "Cardiovascular"],
+      subcategoria: "Sentadillas",
+    },
+    // BRAZOS - Bíceps
     {
       id: 11,
       nombre: "Curl de Bíceps",
       categoria: "Brazos",
       nivel: "Principiante",
       musculos: ["Bíceps", "Antebrazo"],
+      subcategoria: "Bíceps",
     },
     {
-      id: 12,
-      nombre: "Tríceps en Polea",
+      id: 22,
+      nombre: "Curl Martillo",
       categoria: "Brazos",
-      nivel: "Intermedio",
-      musculos: ["Tríceps", "Deltoides posterior"],
+      nivel: "Principiante",
+      musculos: ["Bíceps", "Antebrazo"],
+      subcategoria: "Bíceps",
     },
     {
       id: 13,
@@ -95,21 +400,240 @@ export default function EjerciciosPage() {
       categoria: "Brazos",
       nivel: "Principiante",
       musculos: ["Bíceps", "Antebrazo"],
+      subcategoria: "Bíceps",
     },
-    // Core
     {
-      id: 4,
-      nombre: "Plancha",
-      categoria: "Core",
-      nivel: "Principiante",
-      musculos: ["Abdominales", "Core", "Hombros"],
+      id: 58,
+      nombre: "Curl de Bíceps con Barra",
+      categoria: "Brazos",
+      nivel: "Intermedio",
+      musculos: ["Bíceps", "Antebrazo"],
+      subcategoria: "Bíceps",
     },
+    {
+      id: 59,
+      nombre: "Curl Concentrado",
+      categoria: "Brazos",
+      nivel: "Intermedio",
+      musculos: ["Bíceps"],
+      subcategoria: "Bíceps",
+    },
+    {
+      id: 60,
+      nombre: "Curl de Bíceps en Polea",
+      categoria: "Brazos",
+      nivel: "Intermedio",
+      musculos: ["Bíceps", "Antebrazo"],
+      subcategoria: "Bíceps",
+    },
+    // BRAZOS - Tríceps
+    {
+      id: 12,
+      nombre: "Tríceps en Polea",
+      categoria: "Brazos",
+      nivel: "Intermedio",
+      musculos: ["Tríceps", "Deltoides posterior"],
+      subcategoria: "Tríceps",
+    },
+    {
+      id: 23,
+      nombre: "Tríceps Francés",
+      categoria: "Brazos",
+      nivel: "Intermedio",
+      musculos: ["Tríceps"],
+      subcategoria: "Tríceps",
+    },
+    {
+      id: 61,
+      nombre: "Fondos en Paralelas",
+      categoria: "Brazos",
+      nivel: "Avanzado",
+      musculos: ["Tríceps", "Deltoides anterior", "Pectoral"],
+      subcategoria: "Tríceps",
+    },
+    {
+      id: 62,
+      nombre: "Extensiones de Tríceps",
+      categoria: "Brazos",
+      nivel: "Intermedio",
+      musculos: ["Tríceps"],
+      subcategoria: "Tríceps",
+    },
+    {
+      id: 63,
+      nombre: "Patada de Tríceps",
+      categoria: "Brazos",
+      nivel: "Intermedio",
+      musculos: ["Tríceps", "Deltoides posterior"],
+      subcategoria: "Tríceps",
+    },
+    // BRAZOS - Antebrazo
+    {
+      id: 64,
+      nombre: "Curl de Muñeca",
+      categoria: "Brazos",
+      nivel: "Principiante",
+      musculos: ["Antebrazo", "Flexores"],
+      subcategoria: "Antebrazo",
+    },
+    {
+      id: 65,
+      nombre: "Curl de Muñeca Reverso",
+      categoria: "Brazos",
+      nivel: "Intermedio",
+      musculos: ["Antebrazo", "Extensores"],
+      subcategoria: "Antebrazo",
+    },
+    // BRAZOS - Hombros
+    {
+      id: 24,
+      nombre: "Press de Hombros",
+      categoria: "Brazos",
+      nivel: "Intermedio",
+      musculos: ["Hombros", "Tríceps"],
+      subcategoria: "Hombros",
+    },
+    {
+      id: 66,
+      nombre: "Elevaciones Laterales",
+      categoria: "Brazos",
+      nivel: "Principiante",
+      musculos: ["Deltoides lateral", "Hombros"],
+      subcategoria: "Hombros",
+    },
+    {
+      id: 67,
+      nombre: "Elevaciones Frontales",
+      categoria: "Brazos",
+      nivel: "Principiante",
+      musculos: ["Deltoides anterior", "Hombros"],
+      subcategoria: "Hombros",
+    },
+    {
+      id: 68,
+      nombre: "Vuelos Laterales",
+      categoria: "Brazos",
+      nivel: "Intermedio",
+      musculos: ["Deltoides lateral", "Hombros"],
+      subcategoria: "Hombros",
+    },
+    // BRAZOS - Completo
+    {
+      id: 69,
+      nombre: "Burpees",
+      categoria: "Brazos",
+      nivel: "Intermedio",
+      musculos: ["Bíceps", "Tríceps", "Hombros", "Core"],
+      subcategoria: "Completo",
+    },
+    {
+      id: 70,
+      nombre: "Flexiones Diamante",
+      categoria: "Brazos",
+      nivel: "Avanzado",
+      musculos: ["Tríceps", "Pectoral", "Deltoides"],
+      subcategoria: "Completo",
+    },
+    // CORE - Abdominales
     {
       id: 14,
       nombre: "Abdominales",
       categoria: "Core",
       nivel: "Principiante",
       musculos: ["Abdominales", "Core"],
+      subcategoria: "Abdominales",
+    },
+    {
+      id: 71,
+      nombre: "Crunch",
+      categoria: "Core",
+      nivel: "Principiante",
+      musculos: ["Abdominales", "Core"],
+      subcategoria: "Abdominales",
+    },
+    {
+      id: 72,
+      nombre: "Crunch con Piernas Elevadas",
+      categoria: "Core",
+      nivel: "Intermedio",
+      musculos: ["Abdominales", "Core"],
+      subcategoria: "Abdominales",
+    },
+    {
+      id: 73,
+      nombre: "Abdominales Bicicleta",
+      categoria: "Core",
+      nivel: "Intermedio",
+      musculos: ["Abdominales", "Oblicuos", "Core"],
+      subcategoria: "Abdominales",
+    },
+    // CORE - Oblicuos
+    {
+      id: 74,
+      nombre: "Crunch Lateral",
+      categoria: "Core",
+      nivel: "Intermedio",
+      musculos: ["Oblicuos", "Abdominales"],
+      subcategoria: "Oblicuos",
+    },
+    {
+      id: 75,
+      nombre: "Plancha Lateral",
+      categoria: "Core",
+      nivel: "Intermedio",
+      musculos: ["Oblicuos", "Core", "Hombros"],
+      subcategoria: "Oblicuos",
+    },
+    {
+      id: 76,
+      nombre: "Russian Twist",
+      categoria: "Core",
+      nivel: "Intermedio",
+      musculos: ["Oblicuos", "Abdominales", "Core"],
+      subcategoria: "Oblicuos",
+    },
+    // CORE - Inferior
+    {
+      id: 77,
+      nombre: "Elevaciones de Piernas",
+      categoria: "Core",
+      nivel: "Intermedio",
+      musculos: ["Abdominales inferiores", "Core"],
+      subcategoria: "Inferior",
+    },
+    {
+      id: 78,
+      nombre: "Tijeras",
+      categoria: "Core",
+      nivel: "Principiante",
+      musculos: ["Abdominales inferiores", "Core"],
+      subcategoria: "Inferior",
+    },
+    // CORE - Superior
+    {
+      id: 79,
+      nombre: "Crunch Inverso",
+      categoria: "Core",
+      nivel: "Intermedio",
+      musculos: ["Abdominales superiores", "Core"],
+      subcategoria: "Superior",
+    },
+    {
+      id: 80,
+      nombre: "Toe Touch",
+      categoria: "Core",
+      nivel: "Intermedio",
+      musculos: ["Abdominales superiores", "Core"],
+      subcategoria: "Superior",
+    },
+    // CORE - Completo
+    {
+      id: 4,
+      nombre: "Plancha",
+      categoria: "Core",
+      nivel: "Principiante",
+      musculos: ["Abdominales", "Core", "Hombros"],
+      subcategoria: "Completo",
     },
     {
       id: 15,
@@ -117,6 +641,23 @@ export default function EjerciciosPage() {
       categoria: "Core",
       nivel: "Intermedio",
       musculos: ["Abdominales", "Core", "Deltoides"],
+      subcategoria: "Completo",
+    },
+    {
+      id: 81,
+      nombre: "Plancha con Toque de Hombro",
+      categoria: "Core",
+      nivel: "Intermedio",
+      musculos: ["Core", "Abdominales", "Hombros"],
+      subcategoria: "Completo",
+    },
+    {
+      id: 82,
+      nombre: "Dead Bug",
+      categoria: "Core",
+      nivel: "Intermedio",
+      musculos: ["Core", "Abdominales", "Estabilización"],
+      subcategoria: "Completo",
     },
     // Cardio
     {
@@ -142,10 +683,10 @@ export default function EjerciciosPage() {
     },
   ];
 
-  // Filtrar ejercicios por categoría seleccionada
-  const ejercicios = categoriaSeleccionada
-    ? todosLosEjercicios.filter((ej) => ej.categoria.toLowerCase() === categoriaSeleccionada.toLowerCase())
-    : todosLosEjercicios;
+  // Obtener ejercicios de la categoría del modal
+  const ejerciciosModal = categoriaModal
+    ? todosLosEjercicios.filter((ej) => ej.categoria.toLowerCase() === categoriaModal.toLowerCase())
+    : [];
 
   return (
     <div className="py-12 px-4 bg-gray-50 min-h-screen">
@@ -159,45 +700,31 @@ export default function EjerciciosPage() {
 
         {/* Categorías */}
         <div className="flex flex-wrap gap-3 mb-8">
-          <button
-            onClick={() => setCategoriaSeleccionada(null)}
-            className={`px-6 py-2 rounded-full border-2 transition font-semibold ${
-              categoriaSeleccionada === null
-                ? "bg-primary text-white border-primary"
-                : "bg-white hover:bg-primary hover:text-white border-gray-300 hover:border-primary"
-            }`}
-          >
-            Todos
-          </button>
           {categorias.map((cat) => (
             <button
               key={cat}
-              onClick={() => setCategoriaSeleccionada(cat)}
-              className={`px-6 py-2 rounded-full border-2 transition font-semibold ${
-                categoriaSeleccionada === cat
-                  ? "bg-primary text-white border-primary"
-                  : "bg-white hover:bg-primary hover:text-white border-gray-300 hover:border-primary"
-              }`}
+              onClick={() => setCategoriaModal(cat)}
+              className="bg-white hover:bg-primary hover:text-white px-6 py-3 rounded-full border-2 border-gray-300 hover:border-primary transition font-semibold text-lg shadow-md hover:shadow-lg"
             >
               {cat}
             </button>
           ))}
         </div>
 
-        {/* Mostrar resultados filtrados */}
-        {categoriaSeleccionada && (
-          <div className="mb-6 p-4 bg-primary/10 border border-primary/20 rounded-lg">
-            <p className="text-primary font-semibold">
-              {ejercicios.length > 0
-                ? `Mostrando ${ejercicios.length} ejercicio${ejercicios.length > 1 ? "s" : ""} de ${categoriaSeleccionada}`
-                : `No hay ejercicios en la categoría ${categoriaSeleccionada}`}
-            </p>
-          </div>
+        {/* Modal de Ejercicios */}
+        {categoriaModal && (
+          <EjerciciosModal
+            categoria={categoriaModal}
+            ejercicios={ejerciciosModal}
+            onClose={() => setCategoriaModal(null)}
+          />
         )}
 
-        {/* Ejercicios Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {ejercicios.map((ejercicio) => (
+        {/* Ejercicios Destacados (Grid Principal) */}
+        <div className="mb-8">
+          <h2 className="text-2xl font-bold text-secondary mb-4">Ejercicios Destacados</h2>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {todosLosEjercicios.slice(0, 6).map((ejercicio) => (
             <div
               key={ejercicio.id}
               className="bg-white rounded-xl shadow-lg hover:shadow-xl transition overflow-hidden"
@@ -244,6 +771,7 @@ export default function EjerciciosPage() {
               </div>
             </div>
           ))}
+        </div>
         </div>
 
         {/* Info Section */}
