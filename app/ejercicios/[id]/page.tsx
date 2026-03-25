@@ -145,11 +145,16 @@ export default function EjercicioDetallePage() {
   const [mostrarAnalisis, setMostrarAnalisis] = useState(false);
   const [analysisTicket, setAnalysisTicket] = useState<string[]>([]);
   const [analysisLoading, setAnalysisLoading] = useState(false);
+  const [mostrarModalProgreso, setMostrarModalProgreso] = useState(false);
+  const [ultimaSesion, setUltimaSesion] = useState<any | null>(null);
+  const [guardandoProgreso, setGuardandoProgreso] = useState(false);
   const [planDate, setPlanDate] = useState(formatDateForInput(new Date(Date.now() + 24 * 60 * 60 * 1000)));
   const [varianteSeleccionada, setVarianteSeleccionada] = useState("");
   const [histFrom, setHistFrom] = useState("");
   const [histTo, setHistTo] = useState("");
   const [unitMode, setUnitMode] = useState<"lb" | "kg">("lb");
+
+  const FAVORITES_KEY = "chilopro-favs";
 
   useEffect(() => {
     const id = params?.id as string;
@@ -185,13 +190,37 @@ export default function EjercicioDetallePage() {
     setHistorial(saved ? JSON.parse(saved) : []);
   };
 
+  const toggleFavorito = () => {
+    if (!ejercicio?.id) return;
+    try {
+      const raw = localStorage.getItem(FAVORITES_KEY);
+      const current: number[] = raw ? JSON.parse(raw) : [];
+      const idNum = Number(ejercicio.id);
+      const exists = current.includes(idNum);
+      const next = exists ? current.filter((x) => x !== idNum) : [idNum, ...current];
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
+    } catch (e) {
+      console.error("Error guardando favorito:", e);
+    }
+  };
+
   const guardarSesion = async () => {
     if (!ejercicio || !maxLbPerSide) return;
+    setGuardandoProgreso(true);
+
+    const maxLb = unitMode === "kg"
+      ? Number(kgToLb(Number(maxLbPerSide)).toFixed(2))
+      : Number(maxLbPerSide);
+
+    if (Number.isNaN(maxLb)) {
+      setGuardandoProgreso(false);
+      return;
+    }
+
     const payload = {
       userId: user?.id || "guest",
       exerciseId: ejercicio.id,
-      maxLbPerSide:
-        unitMode === "kg" ? Number(kgToLb(Number(maxLbPerSide)).toFixed(2)) : Number(maxLbPerSide),
+      maxLbPerSide: maxLb,
       reps: Number(reps || 0),
       notes: notas,
       variation: varianteSeleccionada || "",
@@ -203,7 +232,11 @@ export default function EjercicioDetallePage() {
         body: JSON.stringify(payload),
       });
       if (res.ok) {
+        const data = await res.json();
+        const entryFromBackend = data?.entry || null;
         await recargarHistorial();
+        setUltimaSesion(entryFromBackend);
+        setMostrarModalProgreso(true);
       } else {
         throw new Error("No se pudo guardar en backend");
       }
@@ -211,8 +244,7 @@ export default function EjercicioDetallePage() {
       console.error("Fallback localStorage por error backend:", e);
       const nueva = {
         date: new Date().toISOString(),
-        maxLbPerSide:
-          unitMode === "kg" ? Number(kgToLb(Number(maxLbPerSide)).toFixed(2)) : Number(maxLbPerSide),
+        maxLbPerSide: maxLb,
         reps: Number(reps || 0),
         notes: notas,
         variation: varianteSeleccionada || "",
@@ -220,6 +252,10 @@ export default function EjercicioDetallePage() {
       const updated = [nueva, ...historial];
       setHistorial(updated);
       localStorage.setItem(`chilopro-progress-${ejercicio.id}`, JSON.stringify(updated));
+      setUltimaSesion(nueva);
+      setMostrarModalProgreso(true);
+    } finally {
+      setGuardandoProgreso(false);
     }
     setMaxLbPerSide("");
     setReps("");
@@ -559,7 +595,10 @@ export default function EjercicioDetallePage() {
             <div className="bg-primary/10 border border-primary/20 rounded-xl p-6">
               <h3 className="text-xl font-bold text-primary mb-2">💾 Guardar Ejercicio</h3>
               <p className="text-sm text-gray-600 mb-4">Agrega este ejercicio a tus favoritos</p>
-              <button className="w-full bg-primary hover:bg-primary-dark text-white py-3 rounded-lg font-semibold transition">
+              <button
+                onClick={toggleFavorito}
+                className="w-full bg-primary hover:bg-primary-dark text-white py-3 rounded-lg font-semibold transition"
+              >
                 💾 Guardar
               </button>
             </div>
@@ -620,9 +659,10 @@ export default function EjercicioDetallePage() {
                 />
                 <button
                   onClick={guardarSesion}
-                  className="w-full bg-primary hover:bg-primary-dark text-white py-2 rounded-lg font-semibold transition"
+                  disabled={guardandoProgreso}
+                  className="w-full bg-primary hover:bg-primary-dark text-white py-2 rounded-lg font-semibold transition disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Guardar progreso de hoy
+                  {guardandoProgreso ? "Guardando..." : "Guardar progreso de hoy"}
                 </button>
                 <button
                   onClick={deshacerUltimaSesion}
@@ -881,6 +921,93 @@ export default function EjercicioDetallePage() {
               >
                 Cerrar
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {mostrarModalProgreso && ultimaSesion && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-2xl font-bold text-secondary mb-1">✅ Progreso guardado</h3>
+                <p className="text-sm text-gray-600">
+                  {new Date(ultimaSesion.date).toLocaleDateString()}
+                </p>
+              </div>
+              <button
+                onClick={() => setMostrarModalProgreso(false)}
+                className="bg-gray-200 hover:bg-gray-300 text-gray-800 px-3 py-1 rounded-lg font-semibold"
+              >
+                Cerrar
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-2">
+              <p className="text-sm text-gray-700">
+                <span className="font-semibold">Máximo:</span> {formatBothUnits(Number(ultimaSesion.maxLbPerSide || 0))} / lado
+              </p>
+              <p className="text-sm text-gray-700">
+                <span className="font-semibold">Reps:</span> {Number(ultimaSesion.reps || 0)}
+              </p>
+              {ultimaSesion.variation && (
+                <p className="text-sm text-gray-700">
+                  <span className="font-semibold">Variación:</span> {ultimaSesion.variation}
+                </p>
+              )}
+              {(ultimaSesion.notes || ultimaSesion.notas) && (
+                <p className="text-sm text-gray-700">
+                  <span className="font-semibold">Notas:</span> {String(ultimaSesion.notes || ultimaSesion.notas)}
+                </p>
+              )}
+            </div>
+
+            <div className="mt-5">
+              <h4 className="text-lg font-bold text-secondary mb-3">📈 Tendencia (últimas {Math.min(8, historialFiltrado.length)} sesiones)</h4>
+              {historialFiltrado.length > 0 ? (
+                <>
+                  <svg viewBox="0 0 100 100" className="w-full h-36 bg-gray-50 rounded-lg p-2">
+                    <polyline
+                      fill="none"
+                      stroke="currentColor"
+                      className="text-primary"
+                      strokeWidth="2"
+                      points={getChartPoints()}
+                    />
+                  </svg>
+                  <div className="mt-2 text-xs text-gray-500">
+                    Se muestra usando tus registros de carga progresiva.
+                  </div>
+                </>
+              ) : (
+                <p className="text-sm text-gray-500">Aún no hay datos suficientes para la gráfica.</p>
+              )}
+            </div>
+
+            <div className="mt-5">
+              <h4 className="text-lg font-bold text-secondary mb-2">🧾 Últimos registros</h4>
+              {historialFiltrado.length ? (
+                <div className="space-y-2 max-h-36 overflow-y-auto pr-1">
+                  {historialFiltrado.slice(0, 5).map((h) => (
+                    <div key={h.id || h.date} className="border border-gray-200 rounded-lg p-2">
+                      <div className="flex justify-between items-start gap-3">
+                        <div>
+                          <p className="text-sm font-semibold text-gray-800">
+                            {formatBothUnits(Number(h.maxLbPerSide || 0))} / lado
+                          </p>
+                          <p className="text-xs text-gray-500">{new Date(h.date).toLocaleDateString()}</p>
+                        </div>
+                        <div className="text-xs text-gray-600">
+                          {Number(h.reps || 0)} reps
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-gray-500">Sin registros aún.</p>
+              )}
             </div>
           </div>
         </div>
