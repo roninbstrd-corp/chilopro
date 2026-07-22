@@ -2,17 +2,21 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import EjercicioRutinaControls from "@/components/EjercicioRutinaControls";
+import RutinaCountBadge from "@/components/RutinaCountBadge";
+import { useRutina } from "@/contexts/RutinaContext";
+import type { EjercicioResumen } from "@/lib/ejercicios-types";
 
 interface EjerciciosModalProps {
   categoria: string;
-  ejercicios: any[];
+  ejercicios: EjercicioResumen[];
   onClose: () => void;
 }
 
 export default function EjerciciosModal({ categoria, ejercicios, onClose }: EjerciciosModalProps) {
+  const { getCantidad } = useRutina();
   const [subcategoriaSeleccionada, setSubcategoriaSeleccionada] = useState<string | null>(null);
 
-  // Subcategorías por categoría principal
   const subcategorias: Record<string, string[]> = {
     Pecho: ["Normal", "Inclinado", "Declinado", "Con Mancuernas", "Flexiones"],
     Espalda: ["Dorsales", "Romboides", "Trapecio", "Remo", "Jalones"],
@@ -24,32 +28,27 @@ export default function EjerciciosModal({ categoria, ejercicios, onClose }: Ejer
 
   const subcategoriasDisponibles = subcategorias[categoria] || [];
 
-  // Filtrar ejercicios por subcategoría
   const ejerciciosFiltrados = subcategoriaSeleccionada
     ? ejercicios.filter((ej) => {
-        // Primero verifica si tiene subcategoría definida
         if (ej.subcategoria) {
           return ej.subcategoria.toLowerCase() === subcategoriaSeleccionada.toLowerCase();
         }
-        // Si no, busca en músculos trabajados o nombre
         const musculosStr = ej.musculos?.join(" ").toLowerCase() || "";
         const nombreStr = ej.nombre?.toLowerCase() || "";
         const subcatLower = subcategoriaSeleccionada.toLowerCase();
-        
-        return musculosStr.includes(subcatLower) || 
-               nombreStr.includes(subcatLower);
+        return musculosStr.includes(subcatLower) || nombreStr.includes(subcatLower);
       })
     : ejercicios;
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col animate-in fade-in zoom-in">
-        {/* Header */}
+      <div className="bg-white rounded-2xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col">
         <div className="bg-gradient-to-r from-primary to-primary-dark text-white p-6 flex justify-between items-center">
           <div>
             <h2 className="text-3xl font-bold mb-2">💪 Ejercicios de {categoria}</h2>
             <p className="text-orange-100">
-              {ejercicios.length} ejercicio{ejercicios.length > 1 ? "s" : ""} disponible{ejercicios.length > 1 ? "s" : ""}
+              {ejercicios.length} ejercicio{ejercicios.length > 1 ? "s" : ""} · un ejercicio por
+              rutina con <span className="font-semibold">+ / −</span>
             </p>
           </div>
           <button
@@ -60,9 +59,7 @@ export default function EjerciciosModal({ categoria, ejercicios, onClose }: Ejer
           </button>
         </div>
 
-        {/* Contenido */}
         <div className="flex-1 overflow-y-auto p-6">
-          {/* Subcategorías */}
           {subcategoriasDisponibles.length > 0 && (
             <div className="mb-6">
               <h3 className="text-lg font-bold text-secondary mb-3">Filtrar por tipo:</h3>
@@ -94,53 +91,79 @@ export default function EjerciciosModal({ categoria, ejercicios, onClose }: Ejer
             </div>
           )}
 
-          {/* Grid de Ejercicios */}
           {ejerciciosFiltrados.length > 0 ? (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {ejerciciosFiltrados.map((ejercicio) => (
-                <Link
-                  key={ejercicio.id}
-                  href={`/ejercicios/${ejercicio.id}`}
-                  onClick={onClose}
-                  className="bg-gray-50 rounded-xl p-4 hover:shadow-lg transition border-2 border-transparent hover:border-primary"
-                >
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="text-4xl">💪</div>
-                    <div className="flex-1">
-                      <h4 className="font-bold text-secondary text-lg">{ejercicio.nombre}</h4>
-                      <p className="text-sm text-gray-600">{ejercicio.categoria}</p>
+              {ejerciciosFiltrados.map((ejercicio) => {
+                const enRutina = getCantidad(ejercicio.id) > 0;
+                return (
+                  <div
+                    key={ejercicio.id}
+                    className={`relative bg-gray-50 rounded-xl p-3 pt-9 transition border-2 ${
+                      enRutina
+                        ? "border-primary/30 shadow-md"
+                        : "border-transparent hover:border-primary hover:shadow-lg"
+                    }`}
+                  >
+                    <div className="absolute top-2.5 left-2.5 z-10">
+                      <EjercicioRutinaControls ejercicioId={ejercicio.id} />
                     </div>
-                    <span className={`px-2 py-1 rounded text-xs font-semibold ${
-                      ejercicio.nivel === "Principiante" ? "bg-green-100 text-green-700" :
-                      ejercicio.nivel === "Intermedio" ? "bg-yellow-100 text-yellow-700" :
-                      "bg-red-100 text-red-700"
-                    }`}>
-                      {ejercicio.nivel}
-                    </span>
+                    {enRutina && (
+                      <div className="absolute top-2.5 right-2.5 z-10">
+                        <RutinaCountBadge count={1} />
+                      </div>
+                    )}
+
+                    <h4 className="font-bold text-secondary text-sm leading-snug mb-2 pr-1">
+                      {ejercicio.nombre}
+                    </h4>
+
+                    <Link href={`/ejercicios/${ejercicio.id}`} onClick={onClose} className="block">
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="text-2xl shrink-0">💪</span>
+                        <span
+                          className={`px-2 py-0.5 rounded text-xs font-semibold shrink-0 ${
+                            ejercicio.nivel === "Principiante"
+                              ? "bg-green-100 text-green-700"
+                              : ejercicio.nivel === "Intermedio"
+                              ? "bg-yellow-100 text-yellow-700"
+                              : "bg-red-100 text-red-700"
+                          }`}
+                        >
+                          {ejercicio.nivel}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1 mb-2">
+                        {ejercicio.musculos?.slice(0, 2).map((musculo, idx) => (
+                          <span
+                            key={idx}
+                            className="bg-gray-200 text-gray-700 text-xs px-2 py-0.5 rounded"
+                          >
+                            {musculo}
+                          </span>
+                        ))}
+                      </div>
+                      <div className="text-primary font-semibold text-xs">Ver detalles →</div>
+                    </Link>
                   </div>
-                  <div className="flex flex-wrap gap-1 mb-3">
-                    {ejercicio.musculos?.slice(0, 2).map((musculo: string, idx: number) => (
-                      <span key={idx} className="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded">
-                        {musculo}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="text-primary font-semibold text-sm">Ver detalles →</div>
-                </Link>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <div className="text-center py-12">
               <div className="text-6xl mb-4">🔍</div>
-              <p className="text-gray-600 text-lg">
-                No hay ejercicios en esta subcategoría
-              </p>
+              <p className="text-gray-600 text-lg">No hay ejercicios en esta subcategoría</p>
             </div>
           )}
         </div>
 
-        {/* Footer */}
-        <div className="border-t border-gray-200 p-4 bg-gray-50 flex justify-end">
+        <div className="border-t border-gray-200 p-4 bg-gray-50 flex justify-between items-center">
+          <Link
+            href="/rutinas"
+            onClick={onClose}
+            className="text-primary font-semibold text-sm hover:underline"
+          >
+            Ver mi rutina →
+          </Link>
           <button
             onClick={onClose}
             className="bg-gray-200 hover:bg-gray-300 text-gray-700 px-6 py-2 rounded-lg font-semibold transition"

@@ -3,110 +3,8 @@
 import { useParams, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-
-// Base de datos de ejercicios
-const ejerciciosDB: any = {
-  1: {
-    id: 1,
-    nombre: "Press de Banca",
-    categoria: "Pecho",
-    nivel: "Intermedio",
-    musculos: ["Pectoral mayor", "Tríceps", "Deltoides anterior"],
-    descripcion: "El press de banca es uno de los ejercicios fundamentales para desarrollar fuerza y tamaño en el pecho. También trabaja tríceps y deltoides anteriores.",
-    videoNovato: "https://www.youtube.com/embed/4Y2ZdHCOXok", // Video tutorial básico
-    videoPro: "https://www.youtube.com/embed/rT7DgCr-3pg", // Video técnica avanzada
-    instrucciones: [
-      "Acuéstate en el banco con los pies firmes en el suelo",
-      "Agarra la barra con las manos ligeramente más anchas que los hombros",
-      "Baja la barra controladamente hasta el pecho",
-      "Presiona hacia arriba explosivamente hasta extender los brazos",
-      "Mantén la espalda arqueada naturalmente y los omóplatos retraídos"
-    ],
-    seriesRecomendadas: "3-4 series de 8-12 repeticiones",
-    descanso: "2-3 minutos entre series",
-    tips: [
-      "No rebotes la barra en el pecho",
-      "Mantén el core activo durante todo el movimiento",
-      "Controla la fase excéntrica (bajar) tanto como la concéntrica (subir)"
-    ],
-    variaciones: ["Press inclinado", "Press declinado", "Press con mancuernas"]
-  },
-  2: {
-    id: 2,
-    nombre: "Sentadillas",
-    categoria: "Piernas",
-    nivel: "Principiante",
-    musculos: ["Cuádriceps", "Glúteos", "Femoral"],
-    descripcion: "El ejercicio rey para desarrollar piernas. Trabaja todo el tren inferior y el core. Fundamental en cualquier rutina.",
-    videoNovato: "https://www.youtube.com/embed/Dy28eq2PjcM", // Video tutorial básico
-    videoPro: "https://www.youtube.com/embed/YaXPRqUwItQ", // Video técnica avanzada
-    instrucciones: [
-      "Párate con los pies separados al ancho de los hombros",
-      "Mantén la espalda recta y el pecho hacia arriba",
-      "Baja como si te fueras a sentar, llevando las caderas hacia atrás",
-      "Baja hasta que tus muslos estén paralelos al suelo",
-      "Presiona con los talones para volver a la posición inicial"
-    ],
-    seriesRecomendadas: "3-4 series de 12-15 repeticiones",
-    descanso: "1-2 minutos entre series",
-    tips: [
-      "Mantén las rodillas alineadas con los dedos de los pies",
-      "No dejes que las rodillas se doblen hacia adentro",
-      "Ve profundo pero sin comprometer la forma"
-    ],
-    variaciones: ["Sentadillas goblet", "Sentadillas con salto", "Sentadillas búlgaras"]
-  },
-  3: {
-    id: 3,
-    nombre: "Dominadas",
-    categoria: "Espalda",
-    nivel: "Avanzado",
-    musculos: ["Dorsales", "Bíceps", "Romboides"],
-    descripcion: "Uno de los mejores ejercicios para espalda y bíceps. Requiere fuerza pero los resultados valen la pena.",
-    videoNovato: "https://www.youtube.com/embed/eGo4IYlbE5g", // Video tutorial básico
-    videoPro: "https://www.youtube.com/embed/nC1aPA1OWW0", // Video técnica avanzada
-    instrucciones: [
-      "Agarra la barra con las palmas hacia afuera, más ancho que los hombros",
-      "Cuelga con los brazos completamente extendidos",
-      "Tira del cuerpo hacia arriba hasta que el mentón pase la barra",
-      "Baja controladamente hasta la posición inicial",
-      "Mantén el core activo durante todo el movimiento"
-    ],
-    seriesRecomendadas: "3-4 series hasta el fallo",
-    descanso: "2-3 minutos entre series",
-    tips: [
-      "No balancees el cuerpo - usa control",
-      "Si no puedes hacer dominadas, usa máquina asistida o bandas",
-      "Enfócate en apretar los omóplatos al subir"
-    ],
-    variaciones: ["Dominadas asistidas", "Dominadas con peso", "Dominadas con agarre cerrado"]
-  },
-  4: {
-    id: 4,
-    nombre: "Plancha",
-    categoria: "Core",
-    nivel: "Principiante",
-    musculos: ["Abdominales", "Core", "Hombros"],
-    descripcion: "Excelente ejercicio isométrico para fortalecer todo el core. Perfecto para principiantes y avanzados.",
-    videoNovato: "https://www.youtube.com/embed/pSHjTRCQxIw", // Video tutorial básico
-    videoPro: "https://www.youtube.com/embed/WyF8R_M1nG0", // Video técnica avanzada
-    instrucciones: [
-      "Colócate en posición de plancha sobre los antebrazos",
-      "Los codos deben estar directamente debajo de los hombros",
-      "Mantén el cuerpo en línea recta de cabeza a talones",
-      "Aprieta el core y los glúteos",
-      "Mantén la posición sin arquear la espalda baja"
-    ],
-    seriesRecomendadas: "3-4 series de 30-60 segundos",
-    descanso: "30-60 segundos entre series",
-    tips: [
-      "Respira normalmente - no contengas la respiración",
-      "Si es muy difícil, empieza con plancha de rodillas",
-      "Para avanzados, agrega variaciones como plancha lateral"
-    ],
-    variaciones: ["Plancha de rodillas", "Plancha lateral", "Plancha con elevación de pierna"]
-  },
-};
+import { getEjercicioById } from "@/lib/ejercicios";
+import EjercicioRutinaControls from "@/components/EjercicioRutinaControls";
 
 function formatDateForInput(date: Date) {
   const y = date.getFullYear();
@@ -158,8 +56,8 @@ export default function EjercicioDetallePage() {
 
   useEffect(() => {
     const id = params?.id as string;
-    const ej = ejerciciosDB[id as keyof typeof ejerciciosDB];
-    setEjercicio(ej || null);
+    const ej = getEjercicioById(id);
+    setEjercicio(ej);
 
     const proSaved = localStorage.getItem("chilopro-pro");
     setIsPro(proSaved === "true");
@@ -458,7 +356,10 @@ export default function EjercicioDetallePage() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Hero Section */}
-      <div className="bg-gradient-to-br from-primary to-primary-dark text-white py-16 px-4">
+      <div className="bg-gradient-to-br from-primary to-primary-dark text-white py-16 px-4 relative">
+        <div className="absolute top-6 right-4 md:right-8 bg-black/20 backdrop-blur-sm rounded-full px-3 py-2">
+          <EjercicioRutinaControls ejercicioId={ejercicio.id} className="scale-125" />
+        </div>
         <div className="max-w-7xl mx-auto">
           <button
             onClick={() => router.back()}

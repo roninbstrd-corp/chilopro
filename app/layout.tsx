@@ -5,6 +5,9 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Script from "next/script";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { RutinaProvider } from "@/contexts/RutinaContext";
+import SideShortcutPanel from "@/components/SideShortcutPanel";
+import BlockNotasPanel from "@/components/BlockNotasPanel";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -36,9 +39,13 @@ export default function RootLayout({
           strategy="beforeInteractive"
         />
         <AuthProvider>
-          <Header />
-          <main className="min-h-screen">{children}</main>
-          <Footer />
+          <RutinaProvider>
+            <Header />
+            <main className="min-h-screen">{children}</main>
+            <SideShortcutPanel />
+            <BlockNotasPanel />
+            <Footer />
+          </RutinaProvider>
         </AuthProvider>
       </body>
     </html>

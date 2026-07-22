@@ -3,18 +3,41 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useRutina } from "@/contexts/RutinaContext";
+import RutinaCountBadge from "@/components/RutinaCountBadge";
+import ReadyStartModal from "@/components/ReadyStartModal";
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [readyStartOpen, setReadyStartOpen] = useState(false);
   const { user, logout } = useAuth();
+  const { totalEjercicios, ultimaCategoriaAgregada } = useRutina();
+
+  const btnReadyStart = (
+    <button
+      type="button"
+      onClick={() => {
+        setReadyStartOpen(true);
+        setMenuOpen(false);
+      }}
+      className="bg-primary hover:bg-primary-dark px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg transition font-semibold text-xs sm:text-sm whitespace-nowrap shadow-sm"
+      title="Modo entrenamiento Ready & Start"
+    >
+      🎧 Ready & Start
+    </button>
+  );
 
   return (
     <header className="bg-secondary text-white shadow-lg sticky top-0 z-50">
+      {readyStartOpen && <ReadyStartModal onClose={() => setReadyStartOpen(false)} />}
       <nav className="max-w-7xl mx-auto px-4 py-4">
-        <div className="flex justify-between items-center">
-          <Link href="/" className="text-2xl font-bold">
-            Chilo<span className="text-primary">Pro</span>
-          </Link>
+        <div className="flex justify-between items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <Link href="/" className="text-2xl font-bold shrink-0">
+              Chilo<span className="text-primary">Pro</span>
+            </Link>
+            <div className="shrink-0">{btnReadyStart}</div>
+          </div>
 
           {/* Desktop Menu */}
           <div className="hidden md:flex gap-6 items-center">
@@ -23,6 +46,20 @@ export default function Header() {
             </Link>
             <Link href="/ejercicios" className="hover:text-primary transition">
               Ejercicios
+            </Link>
+            <Link href="/comida" className="hover:text-primary transition">
+              Comida
+            </Link>
+            <Link href="/tu-dia" className="hover:text-primary transition font-semibold text-amber-300">
+              Tu día
+            </Link>
+            <Link href="/rutinas" className="hover:text-primary transition relative pr-1">
+              Rutinas
+              <RutinaCountBadge
+                count={totalEjercicios}
+                pulse={!!ultimaCategoriaAgregada}
+                className="absolute -top-2 -right-1"
+              />
             </Link>
             <Link href="/comunidad" className="hover:text-primary transition">
               Comunidad
@@ -96,6 +133,27 @@ export default function Header() {
               onClick={() => setMenuOpen(false)}
             >
               Ejercicios
+            </Link>
+            <Link
+              href="/comida"
+              className="block py-2 hover:text-primary transition"
+              onClick={() => setMenuOpen(false)}
+            >
+              Comida
+            </Link>
+            <Link
+              href="/tu-dia"
+              className="block py-2 hover:text-primary transition font-semibold text-amber-300"
+              onClick={() => setMenuOpen(false)}
+            >
+              Tu día
+            </Link>
+            <Link
+              href="/rutinas"
+              className="block py-2 hover:text-primary transition"
+              onClick={() => setMenuOpen(false)}
+            >
+              Rutinas{totalEjercicios > 0 ? ` (${totalEjercicios})` : ""}
             </Link>
             <Link
               href="/comunidad"
