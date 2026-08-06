@@ -58,3 +58,4 @@ logs
 /data/storage/
 /data/usuarios/
 !data/README.md
+.env*
